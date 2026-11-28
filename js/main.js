@@ -159,78 +159,97 @@
     setTimeout(function () { $('worry-ok').classList.add('is-on'); }, 800 + D.worries.length * 900);
   }
 
-  /* ---------- S2 ONE-AI: 지역·동행별로 미리 만든 일정 + 맞는 상품 (직접 적은 질문은 단어로 지역·동행을 찾아 연결) ---------- */
+  /* ---------- S2 ONE-AI: 대륙 → 관광지 → 동행별로 미리 만든 일정 (직접 적은 질문은 단어로 관광지·대륙·동행을 찾아 연결) ---------- */
   var aiBody = $('ai-body');
   var askInput = $('one-ai-input');
-  var regionEl = $('ai-regions');
+  var contEl = $('ai-continents');
+  var placeEl = $('ai-places');
   var whoEl = $('ai-who');
   var products = {};
   D.styles.forEach(function (s) { s.products.forEach(function (k) { products[k.name] = k; }); });
-  var start = D.aiStart.split('/');
-  var region = start[0];
-  var who = start[1];
+  var placeIndex = {}; // 관광지 id → { place, cont }
+  D.aiContinents.forEach(function (c) { c.places.forEach(function (p) { placeIndex[p.id] = { place: p, cont: c }; }); });
+  var place = D.aiStart.place;
+  var who = D.aiStart.who;
   var day = 0;
   var asked = '';
-  var notice = ''; // 준비된 지역을 못 찾았을 때 답 앞에 붙이는 안내
+  var notice = ''; // 준비된 여행지를 못 찾았을 때 답 앞에 붙이는 안내
   var askSeq = 0;
 
-  function findById(list, id) {
-    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+  function cur() { return placeIndex[place]; }
+  function whoItem() {
+    for (var i = 0; i < D.aiWho.length; i++) if (D.aiWho[i].id === who) return D.aiWho[i];
     return null;
   }
+  // 동행별로 다르면 { parents, solo, friends } 객체, 같으면 값 하나
+  function forWho(v) { return v && typeof v === 'object' && !Array.isArray(v) ? v[who] : v; }
   // 글에서 가장 앞에 나온 단어의 항목을 고름
   function findInText(list, text) {
     var best = null;
     var at = Infinity;
     list.forEach(function (it) {
       it.keys.forEach(function (k) {
-        var i = text.indexOf(k);
+        var i = text.indexOf(k.toLowerCase());
         if (i !== -1 && i < at) { at = i; best = it; }
       });
     });
     return best;
   }
-  function question() {
-    return findById(D.aiRegions, region).name + ' 3일, ' + findById(D.aiWho, who).say + ' 갈 일정 짜 줘';
-  }
+  function question() { return cur().place.name + ' 3일, ' + whoItem().say + ' 갈 일정 짜 줘'; }
   function pickMeta(k) {
     return (k.date === '매일 출발' ? k.date : k.date + ' 출발') + ' · ★ ' + k.rating.split(' ')[0];
   }
 
   function bubbleMe() { return '<div class="bubble-me">' + esc(asked) + '</div>'; }
   function renderAiDone() {
-    var p = D.aiPlans[region + '/' + who];
+    var p = cur().place;
+    var days = forWho(p.days);
+    var picks = forWho(p.picks) || [];
     aiBody.innerHTML = bubbleMe() +
-      '<div class="bubble-ai fade"><span class="bubble-ai__av">ONE-AI</span><p>' + esc(notice + p.answer) + '</p></div>' +
+      '<div class="bubble-ai fade"><span class="bubble-ai__av">ONE-AI</span><p>' + esc(notice + p.answers[who]) + '</p></div>' +
       '<div class="ai-done fade">' +
-      '<div class="ai-done__head"><strong>' + esc(p.title) + '</strong>' +
+      '<div class="ai-done__head"><strong>' + esc(forWho(p.title)) + '</strong>' +
       '<div class="day-tabs" role="tablist" aria-label="일자">' +
-      p.days.map(function (_, i) {
+      days.map(function (_, i) {
         return '<button type="button" role="tab" class="day-tab" data-day="' + i + '" aria-selected="' + (i === day) + '">DAY ' + (i + 1) + '</button>';
       }).join('') +
       '</div></div>' +
       '<div class="day-items" role="tabpanel">' +
-      p.days[day].map(function (it) {
+      days[day].map(function (it) {
         return '<div class="day-item"><span class="day-item__time">' + esc(it.time) + ' · ' + esc(it.place) + '</span>' +
           '<span class="day-item__what">' + esc(it.what) + '</span></div>';
       }).join('') +
       '</div>' +
       '<strong class="ai-picks__title">이 일정에 맞는 상품</strong>' +
-      '<div class="ai-picks">' +
-      p.picks.map(function (name) {
-        var k = products[name];
-        return '<a href="#" class="mini"><div class="ph ' + k.img + ' mini__img"></div><div class="mini__body">' +
-          '<span class="mini__name">' + esc(k.name) + '</span><span class="mini__meta">' + esc(pickMeta(k)) + '</span>' +
-          '<span class="mini__price">' + esc(k.price) + '원~</span></div></a>';
-      }).join('') +
-      '</div>' +
+      (picks.length ?
+        '<div class="ai-picks">' +
+        picks.map(function (name) {
+          var k = products[name];
+          return '<a href="#" class="mini"><div class="ph ' + k.img + ' mini__img"></div><div class="mini__body">' +
+            '<span class="mini__name">' + esc(k.name) + '</span><span class="mini__meta">' + esc(pickMeta(k)) + '</span>' +
+            '<span class="mini__price">' + esc(k.price) + '원~</span></div></a>';
+        }).join('') +
+        '</div>' :
+        '<span class="note">' + esc(p.name) + ' 상품은 준비 중이에요. 앱에서 출시 알림을 받아 보세요.</span>') +
       '<span class="note">* AI 생성 예시이며 실제 상품·일정과 다를 수 있어요.</span>' +
       '<button type="button" class="btn-outline btn-outline--sm" data-act="app">앱에서 일정 완성하기</button>' +
       '</div>';
   }
+
+  function chipsHtml(list) {
+    return list.map(function (it) {
+      return '<button type="button" class="chip" aria-pressed="false" data-id="' + it.id + '">' + esc(it.name) + '</button>';
+    }).join('');
+  }
   function markChips() {
-    Array.prototype.forEach.call(regionEl.children, function (c) { c.setAttribute('aria-pressed', String(c.dataset.id === region)); });
-    Array.prototype.forEach.call(whoEl.children, function (c) { c.setAttribute('aria-pressed', String(c.dataset.id === who)); });
+    var c = cur().cont;
+    if (placeEl.dataset.cont !== c.id) { // 대륙이 바뀌면 관광지 칩을 다시 그림
+      placeEl.innerHTML = chipsHtml(c.places);
+      placeEl.dataset.cont = c.id;
+    }
+    [[contEl, c.id], [placeEl, place], [whoEl, who]].forEach(function (g) {
+      Array.prototype.forEach.call(g[0].children, function (b) { b.setAttribute('aria-pressed', String(b.dataset.id === g[1])); });
+    });
   }
   function ask(text) {
     asked = text;
@@ -241,43 +260,41 @@
       '<div class="bubble-ai"><span class="bubble-ai__av">ONE-AI</span><p><span class="dots" aria-hidden="true"><span></span><span></span><span></span></span><span class="sr-only">일정을 만드는 중이에요</span></p></div>';
     later(function () { if (seq === askSeq) renderAiDone(); }, 1100);
   }
-
-  function chipsHtml(list) {
-    return list.map(function (it) {
-      return '<button type="button" class="chip" aria-pressed="false" data-id="' + it.id + '">' + esc(it.name) + '</button>';
-    }).join('');
+  function onChip(el, set) {
+    el.addEventListener('click', function (e) {
+      var c = e.target.closest('.chip');
+      if (!c) return;
+      set(c.dataset.id);
+      notice = '';
+      ask(question());
+    });
   }
-  regionEl.innerHTML = chipsHtml(D.aiRegions);
+
+  contEl.innerHTML = chipsHtml(D.aiContinents);
   whoEl.innerHTML = chipsHtml(D.aiWho);
   asked = question();
   markChips();
   renderAiDone();
 
-  regionEl.addEventListener('click', function (e) {
-    var c = e.target.closest('.chip');
-    if (!c) return;
-    region = c.dataset.id;
-    notice = '';
-    ask(question());
+  onChip(contEl, function (id) {
+    for (var i = 0; i < D.aiContinents.length; i++) if (D.aiContinents[i].id === id) place = D.aiContinents[i].places[0].id;
   });
-  whoEl.addEventListener('click', function (e) {
-    var c = e.target.closest('.chip');
-    if (!c) return;
-    who = c.dataset.id;
-    notice = '';
-    ask(question());
-  });
+  onChip(placeEl, function (id) { place = id; });
+  onChip(whoEl, function (id) { who = id; });
   $('ask-form').addEventListener('submit', function (e) {
     e.preventDefault();
     var text = askInput.value.trim();
     if (!text) return;
     var lower = text.toLowerCase();
-    var r = findInText(D.aiRegions, lower);
+    var allPlaces = [];
+    D.aiContinents.forEach(function (c) { allPlaces = allPlaces.concat(c.places); });
+    var p = findInText(allPlaces, lower);
+    var c = p ? null : findInText(D.aiContinents, lower);
     var w = findInText(D.aiWho, lower);
-    if (r) region = r.id;
+    if (p) place = p.id;
+    else if (c) place = c.places[0].id;
     if (w) who = w.id;
-    notice = r ? '' : '아직은 ' + D.aiRegions.map(function (it) { return it.name; }).join(', ') +
-      ' 일정만 준비돼 있어요. 지금 고른 ' + findById(D.aiRegions, region).name + ' 일정으로 보여 드릴게요. ';
+    notice = p || c ? '' : '말씀하신 곳은 아직 준비 중이에요. 위에서 대륙과 여행지를 골라 주세요. 지금은 ' + cur().place.name + ' 일정을 보여 드릴게요. ';
     ask(text);
     askInput.value = '';
   });
