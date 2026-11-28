@@ -195,7 +195,10 @@
     });
     return best;
   }
-  function question() { return cur().place.name + ' 3일, ' + whoItem().say + ' 갈 일정 짜 줘'; }
+  function question() {
+    var p = cur().place;
+    return p.name + (p.trip ? ' ' + p.trip : '') + ' 3일, ' + whoItem().say + ' 갈 일정 짜 줘';
+  }
   function pickMeta(k) {
     return (k.date === '매일 출발' ? k.date : k.date + ' 출발') + ' · ★ ' + k.rating.split(' ')[0];
   }
@@ -226,7 +229,7 @@
       '<div class="day-items" role="tabpanel">' +
       days[day].map(function (it) {
         return '<div class="day-item"><span class="day-item__time">' + esc(it.time) + ' · ' + esc(it.place) + '</span>' +
-          '<span class="day-item__what">' + esc(it.what) + '</span></div>';
+          (it.what ? '<span class="day-item__what">' + esc(it.what) + '</span>' : '') + '</div>';
       }).join('') +
       '</div>' +
       '<strong class="ai-picks__title">이 일정에 맞는 상품</strong>' +
@@ -245,10 +248,11 @@
       '</div>';
   }
 
-  // 대륙은 밑줄 탭
+  // 대륙·테마는 밑줄 탭. 넓은 화면에서는 테마(스키·하이킹·크루즈)가 둘째 줄로 내려감
   function contTabsHtml(list) {
-    return list.map(function (it) {
-      return '<button type="button" class="cont-tab" aria-pressed="false" data-id="' + it.id + '">' + esc(it.name) + '</button>';
+    return list.map(function (it, i) {
+      var brk = it.theme && !list[i - 1].theme ? '<span class="cont-tabs__break" aria-hidden="true"></span>' : '';
+      return brk + '<button type="button" class="cont-tab' + (it.theme ? ' cont-tab--theme' : '') + '" aria-pressed="false" data-id="' + it.id + '">' + esc(it.name) + '</button>';
     }).join('');
   }
   // 동행은 아이콘이 들어간 3칸 선택 버튼
@@ -280,7 +284,7 @@
       placeEl.dataset.cont = c.id;
     }
     [[contEl, c.id], [placeEl, place], [whoEl, who]].forEach(function (g) {
-      Array.prototype.forEach.call(g[0].children, function (b) { b.setAttribute('aria-pressed', String(b.dataset.id === g[1])); });
+      Array.prototype.forEach.call(g[0].querySelectorAll('[data-id]'), function (b) { b.setAttribute('aria-pressed', String(b.dataset.id === g[1])); });
     });
     // 좁은 화면에서 대륙 탭이 가로로 넘칠 때 선택한 탭이 보이게 옆으로만 스크롤
     var tab = contEl.querySelector('[aria-pressed="true"]');
@@ -326,15 +330,17 @@
     var text = askInput.value.trim();
     if (!text) return;
     var lower = text.toLowerCase();
+    // '스키·하이킹·크루즈' 같은 테마 단어가 있으면 그 테마 안에서 먼저 여행지를 찾음
+    var theme = findInText(D.aiContinents.filter(function (c) { return c.theme; }), lower);
     var allPlaces = [];
     D.aiContinents.forEach(function (c) { allPlaces = allPlaces.concat(c.places); });
-    var p = findInText(allPlaces, lower);
-    var c = p ? null : findInText(D.aiContinents, lower);
+    var p = theme ? findInText(theme.places, lower) : findInText(allPlaces, lower);
+    var c = p ? null : theme || findInText(D.aiContinents, lower);
     var w = findInText(D.aiWho, lower);
     if (p) place = p.id;
     else if (c) place = c.places[0].id;
     if (w) who = w.id;
-    notice = p || c ? '' : '말씀하신 곳은 아직 준비 중이에요. 위에서 대륙과 여행지를 골라 주세요. 지금은 ' + cur().place.name + ' 일정을 보여 드릴게요. ';
+    notice = p || c ? '' : '말씀하신 곳은 아직 준비 중이에요. 위에서 대륙이나 테마, 여행지를 골라 주세요. 지금은 ' + cur().place.name + ' 일정을 보여 드릴게요. ';
     ask(text);
     askInput.value = '';
   });
