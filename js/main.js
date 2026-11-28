@@ -159,9 +159,9 @@
     setTimeout(function () { $('worry-ok').classList.add('is-on'); }, 800 + D.worries.length * 900);
   }
 
-  /* ---------- S2 H-AI: 질문별 답 + 일자별 일정 + 맞는 상품 (첫 질문의 답을 처음부터 보여 줌) ---------- */
+  /* ---------- S2 ONE-AI: 질문별 답 + 일자별 일정 + 맞는 상품 (첫 질문의 답을 처음부터 보여 줌) ---------- */
   var aiBody = $('ai-body');
-  var askInput = $('hai-input');
+  var askInput = $('one-ai-input');
   var chipsEl = $('chips');
   var plan = 0;
   var day = 0;
@@ -172,7 +172,7 @@
   function renderAiDone() {
     var p = D.aiPlans[plan];
     aiBody.innerHTML = bubbleMe() +
-      '<div class="bubble-ai fade"><span class="bubble-ai__av">H-AI</span><p>' + esc(p.answer) + '</p></div>' +
+      '<div class="bubble-ai fade"><span class="bubble-ai__av">ONE-AI</span><p>' + esc(p.answer) + '</p></div>' +
       '<div class="ai-done fade">' +
       '<div class="ai-done__head"><strong>' + esc(p.title) + '</strong>' +
       '<div class="day-tabs" role="tablist" aria-label="일자">' +
@@ -210,7 +210,7 @@
     markChip(planIdx == null ? -1 : planIdx);
     var seq = ++askSeq;
     aiBody.innerHTML = bubbleMe() +
-      '<div class="bubble-ai"><span class="bubble-ai__av">H-AI</span><p><span class="dots" aria-hidden="true"><span></span><span></span><span></span></span><span class="sr-only">일정을 만드는 중이에요</span></p></div>';
+      '<div class="bubble-ai"><span class="bubble-ai__av">ONE-AI</span><p><span class="dots" aria-hidden="true"><span></span><span></span><span></span></span><span class="sr-only">일정을 만드는 중이에요</span></p></div>';
     later(function () { if (seq === askSeq) renderAiDone(); }, 1100);
   }
 
