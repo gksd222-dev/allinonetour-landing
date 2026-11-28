@@ -208,6 +208,8 @@
     aiBody.innerHTML = bubbleMe() +
       '<div class="bubble-ai fade"><span class="bubble-ai__av">ONE-AI</span><p>' + esc(notice + p.answers[who]) + '</p></div>' +
       '<div class="ai-done fade">' +
+      '<figure class="ai-photo"><img src="assets/img/places/' + p.id + '.webp" alt="' + esc(p.name + ' 풍경 (' + p.country + ')') + '" width="764" height="508">' +
+      '<figcaption class="caption-chip">' + esc(p.name + ' · ' + p.country) + '</figcaption></figure>' +
       '<div class="ai-done__head"><strong>' + esc(forWho(p.title)) + '</strong>' +
       '<div class="day-tabs" role="tablist" aria-label="일자">' +
       days.map(function (_, i) {
@@ -231,7 +233,7 @@
         }).join('') +
         '</div>' :
         '<span class="note">' + esc(p.name) + ' 상품은 준비 중이에요. 앱에서 출시 알림을 받아 보세요.</span>') +
-      '<span class="note">* AI 생성 예시이며 실제 상품·일정과 다를 수 있어요.</span>' +
+      '<span class="note">* AI 생성 예시이며 실제 상품·일정과 다를 수 있어요. 여행지 사진은 AI로 만든 이미지예요.</span>' +
       '<button type="button" class="btn-outline btn-outline--sm" data-act="app">앱에서 일정 완성하기</button>' +
       '</div>';
   }
