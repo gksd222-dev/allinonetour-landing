@@ -205,17 +205,24 @@
     var p = cur().place;
     var days = forWho(p.days);
     var picks = forWho(p.picks) || [];
+    // 사진: assets/img/itinerary/<관광지>-<세트>-<1~9>.webp. 동행별 일정이 따로 있으면 세트 1·2·3 = 부모님과·혼자·친구·연인
+    var set = Array.isArray(p.days) ? 1 : D.aiWho.indexOf(whoItem()) + 1;
     aiBody.innerHTML = bubbleMe() +
       '<div class="bubble-ai fade"><span class="bubble-ai__av">ONE-AI</span><p>' + esc(notice + p.answers[who]) + '</p></div>' +
       '<div class="ai-done fade">' +
-      '<figure class="ai-photo"><img src="assets/img/places/' + p.id + '.webp" alt="' + esc(p.name + ' 풍경 (' + p.country + ')') + '" width="764" height="508">' +
-      '<figcaption class="caption-chip">' + esc(p.name + ' · ' + p.country) + '</figcaption></figure>' +
       '<div class="ai-done__head"><strong>' + esc(forWho(p.title)) + '</strong>' +
       '<div class="day-tabs" role="tablist" aria-label="일자">' +
       days.map(function (_, i) {
         return '<button type="button" role="tab" class="day-tab" data-day="' + i + '" aria-selected="' + (i === day) + '">DAY ' + (i + 1) + '</button>';
       }).join('') +
       '</div></div>' +
+      '<div class="ai-strip">' +
+      days[day].map(function (it, i) {
+        return '<figure><img src="assets/img/itinerary/' + p.id + '-' + set + '-' + (day * 3 + i + 1) + '.webp" alt="' +
+          esc(it.place + ', ' + it.what) + '" width="506" height="335">' +
+          '<figcaption class="caption-chip">' + esc(it.time) + '</figcaption></figure>';
+      }).join('') +
+      '</div>' +
       '<div class="day-items" role="tabpanel">' +
       days[day].map(function (it) {
         return '<div class="day-item"><span class="day-item__time">' + esc(it.time) + ' · ' + esc(it.place) + '</span>' +
