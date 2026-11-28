@@ -159,20 +159,49 @@
     setTimeout(function () { $('worry-ok').classList.add('is-on'); }, 800 + D.worries.length * 900);
   }
 
-  /* ---------- S2 ONE-AI: 질문별 답 + 일자별 일정 + 맞는 상품 (첫 질문의 답을 처음부터 보여 줌) ---------- */
+  /* ---------- S2 ONE-AI: 지역·동행별로 미리 만든 일정 + 맞는 상품 (직접 적은 질문은 단어로 지역·동행을 찾아 연결) ---------- */
   var aiBody = $('ai-body');
   var askInput = $('one-ai-input');
-  var chipsEl = $('chips');
-  var plan = 0;
+  var regionEl = $('ai-regions');
+  var whoEl = $('ai-who');
+  var products = {};
+  D.styles.forEach(function (s) { s.products.forEach(function (k) { products[k.name] = k; }); });
+  var start = D.aiStart.split('/');
+  var region = start[0];
+  var who = start[1];
   var day = 0;
-  var asked = D.aiPlans[0].q;
+  var asked = '';
+  var notice = ''; // 준비된 지역을 못 찾았을 때 답 앞에 붙이는 안내
   var askSeq = 0;
+
+  function findById(list, id) {
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+  // 글에서 가장 앞에 나온 단어의 항목을 고름
+  function findInText(list, text) {
+    var best = null;
+    var at = Infinity;
+    list.forEach(function (it) {
+      it.keys.forEach(function (k) {
+        var i = text.indexOf(k);
+        if (i !== -1 && i < at) { at = i; best = it; }
+      });
+    });
+    return best;
+  }
+  function question() {
+    return findById(D.aiRegions, region).name + ' 3일, ' + findById(D.aiWho, who).say + ' 갈 일정 짜 줘';
+  }
+  function pickMeta(k) {
+    return (k.date === '매일 출발' ? k.date : k.date + ' 출발') + ' · ★ ' + k.rating.split(' ')[0];
+  }
 
   function bubbleMe() { return '<div class="bubble-me">' + esc(asked) + '</div>'; }
   function renderAiDone() {
-    var p = D.aiPlans[plan];
+    var p = D.aiPlans[region + '/' + who];
     aiBody.innerHTML = bubbleMe() +
-      '<div class="bubble-ai fade"><span class="bubble-ai__av">ONE-AI</span><p>' + esc(p.answer) + '</p></div>' +
+      '<div class="bubble-ai fade"><span class="bubble-ai__av">ONE-AI</span><p>' + esc(notice + p.answer) + '</p></div>' +
       '<div class="ai-done fade">' +
       '<div class="ai-done__head"><strong>' + esc(p.title) + '</strong>' +
       '<div class="day-tabs" role="tablist" aria-label="일자">' +
@@ -188,9 +217,10 @@
       '</div>' +
       '<strong class="ai-picks__title">이 일정에 맞는 상품</strong>' +
       '<div class="ai-picks">' +
-      p.picks.map(function (k) {
+      p.picks.map(function (name) {
+        var k = products[name];
         return '<a href="#" class="mini"><div class="ph ' + k.img + ' mini__img"></div><div class="mini__body">' +
-          '<span class="mini__name">' + esc(k.name) + '</span><span class="mini__meta">' + esc(k.meta) + '</span>' +
+          '<span class="mini__name">' + esc(k.name) + '</span><span class="mini__meta">' + esc(pickMeta(k)) + '</span>' +
           '<span class="mini__price">' + esc(k.price) + '원~</span></div></a>';
       }).join('') +
       '</div>' +
@@ -198,35 +228,57 @@
       '<button type="button" class="btn-outline btn-outline--sm" data-act="app">앱에서 일정 완성하기</button>' +
       '</div>';
   }
-  function markChip(i) {
-    Array.prototype.forEach.call(chipsEl.children, function (c, j) { c.setAttribute('aria-pressed', j === i ? 'true' : 'false'); });
+  function markChips() {
+    Array.prototype.forEach.call(regionEl.children, function (c) { c.setAttribute('aria-pressed', String(c.dataset.id === region)); });
+    Array.prototype.forEach.call(whoEl.children, function (c) { c.setAttribute('aria-pressed', String(c.dataset.id === who)); });
   }
-  // planIdx가 없으면(직접 적은 질문) 첫 번째 답을 보여 줌
-  function ask(text, planIdx) {
-    if (!text) return;
+  function ask(text) {
     asked = text;
-    plan = planIdx == null ? 0 : planIdx;
     day = 0;
-    markChip(planIdx == null ? -1 : planIdx);
+    markChips();
     var seq = ++askSeq;
     aiBody.innerHTML = bubbleMe() +
       '<div class="bubble-ai"><span class="bubble-ai__av">ONE-AI</span><p><span class="dots" aria-hidden="true"><span></span><span></span><span></span></span><span class="sr-only">일정을 만드는 중이에요</span></p></div>';
     later(function () { if (seq === askSeq) renderAiDone(); }, 1100);
   }
 
-  chipsEl.innerHTML = D.aiPlans.map(function (p, i) {
-    return '<button type="button" class="chip" aria-pressed="false" data-plan="' + i + '">' + esc(p.q) + '</button>';
-  }).join('');
-  markChip(0);
+  function chipsHtml(list) {
+    return list.map(function (it) {
+      return '<button type="button" class="chip" aria-pressed="false" data-id="' + it.id + '">' + esc(it.name) + '</button>';
+    }).join('');
+  }
+  regionEl.innerHTML = chipsHtml(D.aiRegions);
+  whoEl.innerHTML = chipsHtml(D.aiWho);
+  asked = question();
+  markChips();
   renderAiDone();
 
-  chipsEl.addEventListener('click', function (e) {
+  regionEl.addEventListener('click', function (e) {
     var c = e.target.closest('.chip');
-    if (c) ask(c.textContent, Number(c.dataset.plan));
+    if (!c) return;
+    region = c.dataset.id;
+    notice = '';
+    ask(question());
+  });
+  whoEl.addEventListener('click', function (e) {
+    var c = e.target.closest('.chip');
+    if (!c) return;
+    who = c.dataset.id;
+    notice = '';
+    ask(question());
   });
   $('ask-form').addEventListener('submit', function (e) {
     e.preventDefault();
-    ask(askInput.value.trim(), null);
+    var text = askInput.value.trim();
+    if (!text) return;
+    var lower = text.toLowerCase();
+    var r = findInText(D.aiRegions, lower);
+    var w = findInText(D.aiWho, lower);
+    if (r) region = r.id;
+    if (w) who = w.id;
+    notice = r ? '' : '아직은 ' + D.aiRegions.map(function (it) { return it.name; }).join(', ') +
+      ' 일정만 준비돼 있어요. 지금 고른 ' + findById(D.aiRegions, region).name + ' 일정으로 보여 드릴게요. ';
+    ask(text);
     askInput.value = '';
   });
   aiBody.addEventListener('click', function (e) {
