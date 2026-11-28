@@ -245,20 +245,51 @@
       '</div>';
   }
 
-  function chipsHtml(list) {
+  // 대륙은 밑줄 탭
+  function contTabsHtml(list) {
     return list.map(function (it) {
-      return '<button type="button" class="chip" aria-pressed="false" data-id="' + it.id + '">' + esc(it.name) + '</button>';
+      return '<button type="button" class="cont-tab" aria-pressed="false" data-id="' + it.id + '">' + esc(it.name) + '</button>';
+    }).join('');
+  }
+  // 동행은 아이콘이 들어간 3칸 선택 버튼
+  var WHO_ICON = {
+    parents: '<circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M2 21c0-3.5 3-5.5 7-5.5s7 2 7 5.5"/><path d="M16.5 15.5c3 0 5.5 1.5 5.5 4.5"/>',
+    solo: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+    friends: '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>'
+  };
+  function whoSegHtml(list) {
+    return list.map(function (it) {
+      return '<button type="button" class="who-seg__btn" aria-pressed="false" data-id="' + it.id + '">' +
+        '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+        (WHO_ICON[it.id] || '') + '</svg>' + esc(it.name) + '</button>';
+    }).join('');
+  }
+  // 관광지는 썸네일(assets/img/thumbs/<id>.webp)이 들어간 카드 버튼
+  function placeCardsHtml(list) {
+    return list.map(function (it) {
+      return '<button type="button" class="place-card" aria-pressed="false" data-id="' + it.id + '">' +
+        '<img src="assets/img/thumbs/' + it.id + '.webp" alt="" width="320" height="240" loading="lazy">' +
+        '<span class="place-card__name">' + esc(it.name) + '</span>' +
+        '<span class="place-card__country">' + esc(it.country) + '</span></button>';
     }).join('');
   }
   function markChips() {
     var c = cur().cont;
-    if (placeEl.dataset.cont !== c.id) { // 대륙이 바뀌면 관광지 칩을 다시 그림
-      placeEl.innerHTML = chipsHtml(c.places);
+    if (placeEl.dataset.cont !== c.id) { // 대륙이 바뀌면 관광지 카드를 다시 그림
+      placeEl.innerHTML = placeCardsHtml(c.places);
       placeEl.dataset.cont = c.id;
     }
     [[contEl, c.id], [placeEl, place], [whoEl, who]].forEach(function (g) {
       Array.prototype.forEach.call(g[0].children, function (b) { b.setAttribute('aria-pressed', String(b.dataset.id === g[1])); });
     });
+    // 좁은 화면에서 대륙 탭이 가로로 넘칠 때 선택한 탭이 보이게 옆으로만 스크롤
+    var tab = contEl.querySelector('[aria-pressed="true"]');
+    if (tab && contEl.scrollWidth > contEl.clientWidth) {
+      var left = tab.offsetLeft - contEl.offsetLeft;
+      if (left < contEl.scrollLeft || left + tab.offsetWidth > contEl.scrollLeft + contEl.clientWidth) {
+        contEl.scrollLeft = left - (contEl.clientWidth - tab.offsetWidth) / 2;
+      }
+    }
   }
   function ask(text) {
     asked = text;
@@ -271,16 +302,16 @@
   }
   function onChip(el, set) {
     el.addEventListener('click', function (e) {
-      var c = e.target.closest('.chip');
-      if (!c) return;
+      var c = e.target.closest('[data-id]');
+      if (!c || !el.contains(c)) return;
       set(c.dataset.id);
       notice = '';
       ask(question());
     });
   }
 
-  contEl.innerHTML = chipsHtml(D.aiContinents);
-  whoEl.innerHTML = chipsHtml(D.aiWho);
+  contEl.innerHTML = contTabsHtml(D.aiContinents);
+  whoEl.innerHTML = whoSegHtml(D.aiWho);
   asked = question();
   markChips();
   renderAiDone();
