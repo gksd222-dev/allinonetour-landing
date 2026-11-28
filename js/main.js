@@ -10,8 +10,6 @@
     });
   };
   var later = function (fn, ms) { if (reduce || !ms) fn(); else setTimeout(fn, ms); };
-  var CHECK = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1F7A4D" stroke-width="2.4"><path d="M4 12l5 5L20 6"/></svg>';
-  var CROSS = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5A6472" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
   /* ---------- Toast ---------- */
   var toastTimer;
@@ -110,7 +108,7 @@
   function renderPause() {
     pauseBtn.classList.toggle('is-paused', paused);
     hero.classList.toggle('is-paused', paused);
-    pauseBtn.setAttribute('aria-label', paused ? '배경 영상 재생' : '배경 영상 일시정지');
+    pauseBtn.setAttribute('aria-label', paused ? '배경 장면 재생' : '배경 장면 일시정지');
   }
   renderPause();
   pauseBtn.addEventListener('click', function () {
@@ -161,49 +159,86 @@
     setTimeout(function () { $('worry-ok').classList.add('is-on'); }, 800 + D.worries.length * 900);
   }
 
-  /* ---------- S2 Compare slider ---------- */
-  $('cmp-now').innerHTML = D.compare.map(function (c) {
-    return '<div class="cmp-row"><span class="cmp-row__label">' + esc(c.label) + '</span>' + CHECK +
-      '<span class="cmp-row__text">' + esc(c.now) + '</span></div>';
-  }).join('');
-  $('cmp-old').innerHTML = D.compare.map(function (c) {
-    return '<div class="cmp-row"><span class="cmp-row__label">' + esc(c.label) + '</span>' + CROSS +
-      '<span class="cmp-row__text">' + esc(c.old) + '</span></div>';
-  }).join('');
+  /* ---------- S2 H-AI: 질문별 답 + 일자별 일정 + 맞는 상품 (첫 질문의 답을 처음부터 보여 줌) ---------- */
+  var aiBody = $('ai-body');
+  var askInput = $('hai-input');
+  var chipsEl = $('chips');
+  var plan = 0;
+  var day = 0;
+  var asked = D.aiPlans[0].q;
+  var askSeq = 0;
 
-  var cmp = $('cmp');
-  var range = $('cmp-range');
-  var showOld = $('show-old');
-  var showNew = $('show-new');
-  function setPos(p) {
-    p = Math.max(0, Math.min(100, p));
-    cmp.style.setProperty('--pos', p + '%');
-    range.value = p;
-    range.setAttribute('aria-valuetext',
-      p >= 100 ? '예전 패키지 전체' : p <= 0 ? '지금 다섯팩 전체' : '예전 ' + p + '%, 지금 ' + (100 - p) + '%');
-    showOld.setAttribute('aria-pressed', p === 100 ? 'true' : 'false');
-    showNew.setAttribute('aria-pressed', p === 0 ? 'true' : 'false');
+  function bubbleMe() { return '<div class="bubble-me">' + esc(asked) + '</div>'; }
+  function renderAiDone() {
+    var p = D.aiPlans[plan];
+    aiBody.innerHTML = bubbleMe() +
+      '<div class="bubble-ai fade"><span class="bubble-ai__av">H-AI</span><p>' + esc(p.answer) + '</p></div>' +
+      '<div class="ai-done fade">' +
+      '<div class="ai-done__head"><strong>' + esc(p.title) + '</strong>' +
+      '<div class="day-tabs" role="tablist" aria-label="일자">' +
+      p.days.map(function (_, i) {
+        return '<button type="button" role="tab" class="day-tab" data-day="' + i + '" aria-selected="' + (i === day) + '">DAY ' + (i + 1) + '</button>';
+      }).join('') +
+      '</div></div>' +
+      '<div class="day-items" role="tabpanel">' +
+      p.days[day].map(function (it) {
+        return '<div class="day-item"><span class="day-item__time">' + esc(it.time) + ' · ' + esc(it.place) + '</span>' +
+          '<span class="day-item__what">' + esc(it.what) + '</span></div>';
+      }).join('') +
+      '</div>' +
+      '<strong class="ai-picks__title">이 일정에 맞는 상품</strong>' +
+      '<div class="ai-picks">' +
+      p.picks.map(function (k) {
+        return '<a href="#" class="mini"><div class="ph ' + k.img + ' mini__img"></div><div class="mini__body">' +
+          '<span class="mini__name">' + esc(k.name) + '</span><span class="mini__meta">' + esc(k.meta) + '</span>' +
+          '<span class="mini__price">' + esc(k.price) + '원~</span></div></a>';
+      }).join('') +
+      '</div>' +
+      '<span class="note">* AI 생성 예시이며 실제 상품·일정과 다를 수 있어요.</span>' +
+      '<button type="button" class="btn-outline btn-outline--sm" data-act="app">앱에서 일정 완성하기</button>' +
+      '</div>';
   }
-  setPos(50);
-  range.addEventListener('input', function () { setPos(Number(range.value)); });
-  showOld.addEventListener('click', function () { setPos(100); });
-  showNew.addEventListener('click', function () { setPos(0); });
+  function markChip(i) {
+    Array.prototype.forEach.call(chipsEl.children, function (c, j) { c.setAttribute('aria-pressed', j === i ? 'true' : 'false'); });
+  }
+  // planIdx가 없으면(직접 적은 질문) 첫 번째 답을 보여 줌
+  function ask(text, planIdx) {
+    if (!text) return;
+    asked = text;
+    plan = planIdx == null ? 0 : planIdx;
+    day = 0;
+    markChip(planIdx == null ? -1 : planIdx);
+    var seq = ++askSeq;
+    aiBody.innerHTML = bubbleMe() +
+      '<div class="bubble-ai"><span class="bubble-ai__av">H-AI</span><p><span class="dots" aria-hidden="true"><span></span><span></span><span></span></span><span class="sr-only">일정을 만드는 중이에요</span></p></div>';
+    later(function () { if (seq === askSeq) renderAiDone(); }, 1100);
+  }
 
-  // 손잡이/화면 드래그 (키보드·버튼은 range와 토글이 대체 수단)
-  var dragging = false;
-  function posFromEvent(e) {
-    var r = cmp.getBoundingClientRect();
-    return Math.round(((e.clientX - r.left) / r.width) * 10) * 10;
-  }
-  cmp.addEventListener('pointerdown', function (e) {
-    dragging = true;
-    cmp.setPointerCapture(e.pointerId);
-    setPos(posFromEvent(e));
+  chipsEl.innerHTML = D.aiPlans.map(function (p, i) {
+    return '<button type="button" class="chip" aria-pressed="false" data-plan="' + i + '">' + esc(p.q) + '</button>';
+  }).join('');
+  markChip(0);
+  renderAiDone();
+
+  chipsEl.addEventListener('click', function (e) {
+    var c = e.target.closest('.chip');
+    if (c) ask(c.textContent, Number(c.dataset.plan));
   });
-  cmp.addEventListener('pointermove', function (e) { if (dragging) setPos(posFromEvent(e)); });
-  cmp.addEventListener('pointerup', function () { dragging = false; });
-  cmp.addEventListener('pointercancel', function () { dragging = false; });
-  cmp.style.touchAction = 'pan-y';
+  $('ask-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    ask(askInput.value.trim(), null);
+    askInput.value = '';
+  });
+  aiBody.addEventListener('click', function (e) {
+    var tab = e.target.closest('[data-day]');
+    if (tab) {
+      day = Number(tab.dataset.day);
+      renderAiDone();
+      aiBody.querySelector('[data-day="' + day + '"]').focus();
+      return;
+    }
+    if (e.target.closest('[data-act="app"]')) showToast('시안: 앱이 있으면 일정이 앱으로, 없으면 스토어로 이동해요.');
+  });
 
   /* ---------- S3 Proof count-up ---------- */
   var nums = document.querySelectorAll('[data-count]');
@@ -355,69 +390,7 @@
     else if (act === 'go-style') pickStyle(resultType().styleIdx);
   });
 
-  /* ---------- S6 H-AI ---------- */
-  var aiBody = $('ai-body');
-  var askInput = $('hai-input');
-  var day = 0;
-  var askSeq = 0;
-
-  function renderAiIdle() {
-    aiBody.innerHTML = '<div class="ai-empty">추천 질문을 누르거나 고민을 적어 보내면<br>H-AI가 만든 일정이 여기에 나와요.</div>';
-  }
-  function renderAiDone() {
-    var plan = D.aiPlan;
-    aiBody.innerHTML =
-      '<div class="ai-done fade">' +
-      '<strong>' + esc(plan.title) + '</strong>' +
-      '<div class="day-tabs" role="tablist" aria-label="일자">' +
-      plan.days.map(function (_, i) {
-        return '<button type="button" role="tab" class="day-tab" data-day="' + i + '" aria-selected="' + (i === day) + '">DAY ' + (i + 1) + '</button>';
-      }).join('') +
-      '</div>' +
-      '<div class="day-items" role="tabpanel">' +
-      plan.days[day].map(function (it) {
-        return '<div class="day-item fade"><span class="day-item__time">' + esc(it.time) + ' · ' + esc(it.place) + '</span>' +
-          '<span class="day-item__what">' + esc(it.what) + '</span></div>';
-      }).join('') +
-      '</div>' +
-      '<span class="note">* AI 생성 예시이며 실제 상품·일정과 다를 수 있어요.</span>' +
-      '<button type="button" class="btn-outline btn-outline--sm" data-act="app">앱에서 일정 완성하기</button>' +
-      '</div>';
-  }
-  function ask(text) {
-    if (!text) return;
-    askInput.value = text;
-    day = 0;
-    var seq = ++askSeq;
-    aiBody.innerHTML = '<div class="ai-loading"><div class="dots" aria-hidden="true"><span></span><span></span><span></span></div>' +
-      '<span>"' + esc(text) + '" 일정을 만드는 중이에요</span></div>';
-    later(function () { if (seq === askSeq) renderAiDone(); }, 1100);
-  }
-  renderAiIdle();
-
-  $('chips').innerHTML = D.chips.map(function (t) {
-    return '<button type="button" class="chip">' + esc(t) + '</button>';
-  }).join('');
-  $('chips').addEventListener('click', function (e) {
-    var c = e.target.closest('.chip');
-    if (c) ask(c.textContent);
-  });
-  $('ask-form').addEventListener('submit', function (e) {
-    e.preventDefault();
-    ask(askInput.value.trim());
-  });
-  aiBody.addEventListener('click', function (e) {
-    var tab = e.target.closest('[data-day]');
-    if (tab) {
-      day = Number(tab.dataset.day);
-      renderAiDone();
-      aiBody.querySelector('[data-day="' + day + '"]').focus();
-      return;
-    }
-    if (e.target.closest('[data-act="app"]')) showToast('시안: 앱이 있으면 일정이 앱으로, 없으면 스토어로 이동해요.');
-  });
-
-  /* ---------- S7 Reviews ---------- */
+  /* ---------- S6 Reviews ---------- */
   var revList = $('reviews-list');
   revList.innerHTML = D.reviews.map(function (r) {
     return '<article class="review">' +
@@ -432,7 +405,7 @@
   $('rev-prev').addEventListener('click', function () { scrollRev(-1); });
   $('rev-next').addEventListener('click', function () { scrollRev(1); });
 
-  /* ---------- S8 Coupon + QR ---------- */
+  /* ---------- S7 Coupon + QR ---------- */
   var couponDone = false;
   $('coupon-btn').addEventListener('click', function () {
     if (couponDone) { showToast('시안: 내 쿠폰함으로 이동하는 자리예요.'); return; }

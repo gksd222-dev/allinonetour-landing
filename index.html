@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
 <link rel="preload" as="image" href="assets/img/colo.jpg">
-<link rel="stylesheet" href="css/styles.css?v=d1996dbb">
+<link rel="stylesheet" href="css/styles.css?v=5fc1cdc0">
 </head>
 <body>
 
@@ -68,7 +68,7 @@
         <p class="hero__lead">쇼핑 없는 다섯팩부터 내 취향대로 고르는 여행까지.<br>일정은 다섯투어가 지키고 장면은 당신이 고르세요.</p>
         <div class="hero__ctas">
           <a href="#styles" class="btn-primary">내 여행 찾기</a>
-          <a href="#compare" class="link-light">다섯팩 2.0 알아보기</a>
+          <a href="#proof" class="link-light">다섯팩 2.0 알아보기</a>
         </div>
       </div>
       <div class="ticket">
@@ -85,7 +85,7 @@
           <button class="btn-scene scene-inline" data-scene="-1" aria-label="이전 장면"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg></button>
           <div class="scene-bars" id="scene-bars" aria-hidden="true"></div>
           <button class="btn-scene scene-inline" data-scene="1" aria-label="다음 장면"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></button>
-          <button class="btn-pause" id="pause-btn" aria-label="배경 영상 일시정지">
+          <button class="btn-pause" id="pause-btn" aria-label="배경 장면 일시정지">
             <svg class="i-pause" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="#FFFFFF"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
             <svg class="i-play" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M7 4l13 8-13 8z"/></svg>
           </button>
@@ -95,38 +95,30 @@
   </div>
 </section>
 
-<!-- S2 Compare -->
-<section id="compare" class="sec">
-  <div class="wrap stack-28">
-    <div class="sec-head">
-      <div class="stack-10">
-        <h2 class="h2">예전 패키지 vs 지금 다섯팩</h2>
-        <p class="lead">손잡이를 밀거나 버튼을 눌러 비교해 보세요.</p>
-      </div>
-      <div class="seg" role="group" aria-label="비교 화면 전환">
-        <button id="show-old" aria-pressed="false">예전</button>
-        <button id="show-new" aria-pressed="false">지금</button>
-      </div>
+<!-- S2 H-AI -->
+<section id="hai" class="sec">
+  <div class="wrap split">
+    <div class="stack-16">
+      <h2 class="h2">H-AI에게 물어보기</h2>
+      <p class="lead">다섯투어 AI 여행 에이전트가 일정을 짜고 상품을 골라 드려요. 연차 날짜와 함께 갈 사람만 알려 주세요.</p>
+      <ul class="feats">
+        <li><span class="feats__ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><div><strong>일정 설계</strong><span>연차·동행·취향에 맞춰 시간대별 동선을 짜요</span></div></li>
+        <li><span class="feats__ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></span><div><strong>상품 추천</strong><span>일정에 맞는 다섯투어 상품을 바로 골라 보여 줘요</span></div></li>
+        <li><span class="feats__ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v11H8l-4 4z"/></svg></span><div><strong>바로 수정</strong><span>"하루 더 쉬고 싶어"처럼 말하면 일정이 바뀌어요</span></div></li>
+      </ul>
+      <span class="note note--15 mt-8">추천 질문</span>
+      <div class="chips" id="chips"></div>
+      <form class="ask" id="ask-form">
+        <label for="hai-input">여행 고민을 적어 주세요</label>
+        <div class="ask__field">
+          <input id="hai-input" type="text" placeholder="예: 3월에 부모님과 4일" autocomplete="off">
+          <button type="submit" aria-label="질문 보내기">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+          </button>
+        </div>
+      </form>
     </div>
-    <div class="cmp" id="cmp">
-      <div class="cmp__layer cmp__now">
-        <strong class="cmp__title cmp__title--now">지금 다섯팩 2.0</strong>
-        <div class="stack-12" id="cmp-now"></div>
-      </div>
-      <div class="cmp__layer cmp__old" id="cmp-old-layer" aria-hidden="true">
-        <strong class="cmp__title">예전 패키지</strong>
-        <div class="stack-12" id="cmp-old"></div>
-      </div>
-      <div class="cmp__line" id="cmp-line" aria-hidden="true"></div>
-      <div class="cmp__knob" id="cmp-knob" aria-hidden="true">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6"/></svg>
-      </div>
-    </div>
-    <div class="cmp__range">
-      <label for="cmp-range">예전 ← 비교 위치 → 지금</label>
-      <input id="cmp-range" type="range" min="0" max="100" step="10" value="50">
-    </div>
-    <span class="note">* 예전 패키지 항목은 흔히 떠올리는 인식을 표현한 가안 문구입니다.</span>
+    <div class="ai-panel" id="ai-body" aria-live="polite"></div>
   </div>
 </section>
 
@@ -199,32 +191,7 @@
   </div>
 </section>
 
-<!-- S6 H-AI -->
-<section id="hai" class="sec">
-  <div class="wrap split">
-    <div class="stack-16">
-      <h2 class="h2">H-AI에게 물어보기</h2>
-      <p class="lead">다섯투어 AI 여행 에이전트가 일정을 짜고 상품을 골라 드려요.</p>
-      <span class="note note--15 mt-8">추천 질문</span>
-      <div class="chips" id="chips"></div>
-      <form class="ask" id="ask-form">
-        <label for="hai-input">여행 고민을 적어 주세요</label>
-        <div class="ask__field">
-          <input id="hai-input" type="text" placeholder="예: 3월에 부모님과 4일" autocomplete="off">
-          <button type="submit" aria-label="질문 보내기">
-            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
-          </button>
-        </div>
-      </form>
-    </div>
-    <div class="ai-panel" aria-live="polite">
-      <span class="note note--15">샘플 일정 미리보기</span>
-      <div id="ai-body"></div>
-    </div>
-  </div>
-</section>
-
-<!-- S7 Reviews -->
+<!-- S6 Reviews -->
 <section id="reviews" class="sec">
   <div class="wrap sec-head mb-28">
     <div class="stack-10">
@@ -240,7 +207,7 @@
   <p class="wrap note mt-14">* 후기와 게시물은 시안용 예시입니다.</p>
 </section>
 
-<!-- S8 Closing -->
+<!-- S7 Closing -->
 <section id="closing" class="sec sec--tint">
   <div class="wrap closing">
     <div class="closing__main">
@@ -277,7 +244,7 @@
     <span>회사 정보 · 사업자 정보 · 관광사업자 등록 정보 (시안)</span>
     <span>고객센터 1577-0000 (예시) · 평일 09:00–18:00</span>
     <div class="footer__links"><a href="#">이용약관</a><a href="#"><b>개인정보처리방침</b></a><a href="#">쿠폰 유의사항</a></div>
-    <span>캠페인 기간 2026.12.15 ~ 2027.06.30 · © DASEOTOUR</span>
+    <span>캠페인 기간 2026.12.15 ~ 2027.06.30 · © DASEOTOUR · 사진은 출처 미확인 임시 이미지</span>
   </div>
 </footer>
 
@@ -288,7 +255,7 @@
   <a href="#styles" class="mbar__cta">내 여행 찾기</a>
 </nav>
 
-<script src="js/data.js?v=ba775fd0"></script>
-<script src="js/main.js?v=16ac84ed"></script>
+<script src="js/data.js?v=38689a74"></script>
+<script src="js/main.js?v=a230386d"></script>
 </body>
 </html>
